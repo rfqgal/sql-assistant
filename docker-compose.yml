@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:18-alpine   # pin a major version; check Docker Hub for the newest stable
+    image: pgvector/pgvector:pg18   # PostgreSQL 18 + pgvector; Pagila's film_embedding needs the vector extension
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
