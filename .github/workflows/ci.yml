@@ -10,13 +10,17 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:18-alpine
+        image: pgvector/pgvector:pg18
         env:
           POSTGRES_USER: app
           POSTGRES_PASSWORD: ci
           POSTGRES_DB: pagila
         ports:
           - 5432:5432
+        volumes:
+          # Load the Pagila seed on boot: the service only turns healthy once
+          # init has succeeded, so a broken seed fails the job here.
+          - ${{ github.workspace }}/db/init:/docker-entrypoint-initdb.d:ro
         options: >-
           --health-cmd "pg_isready -U app -d pagila"
           --health-interval 5s

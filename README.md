@@ -42,7 +42,7 @@ The model suggests; the validator decides. That gate is the project.
 
 ## Status
 
-Early development. Shipped so far: NestJS (ESM) skeleton, Dockerized PostgreSQL 18 with the Pagila sample database, CI (lint + unit + e2e). The guardrail layer, authentication, and the roadmap below are being built now — the checkbox list is the honest state of the project.
+Early development. Shipped so far: NestJS (ESM) skeleton, Dockerized PostgreSQL 18 + pgvector seeded with the Pagila sample database (loaded on first boot from `db/init`), CI (lint + unit + e2e, including the seed load). The guardrail layer, authentication, and the roadmap below are being built now — the checkbox list is the honest state of the project.
 
 ## LLM configuration
 
@@ -61,13 +61,15 @@ Tests and CI never call a real model — the adapter is mocked there, so the rep
 Prerequisites: [Docker](https://docs.docker.com/get-docker/) and Node.js 26.
 
 ```bash
-cp .env.example .env    # fill in LLM_* if you want live model calls
-docker compose up -d    # PostgreSQL 18 (healthchecked), data in a named volume
+cp .env.example .env    # set POSTGRES_PASSWORD to any value; fill in LLM_* for live model calls
+docker compose up -d    # PostgreSQL 18 + pgvector (healthchecked), data in a named volume
 npm install
 npm run start:dev
 ```
 
 The skeleton API is live at `http://localhost:3000` — the assistant endpoints land as roadmap items ship.
+
+The Pagila sample data (schema + a few years of rentals, plus `film_embedding` vectors) loads from `db/init` on the **first** boot only. To re-seed from scratch, run `docker compose down -v` and start again.
 
 ## Tests
 
@@ -92,7 +94,7 @@ npm run test:cov    # coverage
 
 ## Stack
 
-NestJS 12 (ESM) · TypeScript · PostgreSQL 18 · Vitest · oxlint · Docker Compose
+NestJS 12 (ESM) · TypeScript · PostgreSQL 18 + pgvector · Vitest · oxlint · Docker Compose
 
 ## License
 
