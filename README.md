@@ -42,7 +42,7 @@ The model suggests; the validator decides. That gate is the project.
 
 ## Status
 
-Early development. Shipped so far: NestJS (ESM) skeleton, Dockerized PostgreSQL 18 + pgvector seeded with the Pagila sample database (loaded on first boot from `db/init`), CI (lint + unit + e2e, including the seed load). The guardrail layer, authentication, and the roadmap below are being built now — the checkbox list is the honest state of the project.
+Early development. Shipped so far: NestJS (ESM) skeleton, Dockerized PostgreSQL 18 + pgvector seeded with the Pagila sample database (loaded on first boot from `db/init`), the first end-to-end `POST /ask` loop — schema introspection, model-drafted SQL, the SELECT-only validator gate, and execution on a read-only role with a statement timeout and row cap — and CI (lint + unit + e2e; the model is faked, so zero API keys). Authentication, the audit trail, and the roadmap below are being built now — the checkbox list is the honest state of the project.
 
 ## LLM configuration
 
@@ -67,7 +67,28 @@ npm install
 npm run start:dev
 ```
 
-The skeleton API is live at `http://localhost:3000` — the assistant endpoints land as roadmap items ship.
+The API is live at `http://localhost:3000`. Ask it a question:
+
+```bash
+curl -s localhost:3000/ask \
+  -H 'content-type: application/json' \
+  -d '{"question": "Which 5 films were rented the most?"}'
+```
+
+```json
+{
+  "status": "answered",
+  "question": "Which 5 films were rented the most?",
+  "sql": "SELECT f.title, count(*)::int AS rentals ...",
+  "explanation": "Joins rental to inventory and film, then counts rentals per title.",
+  "rowCount": 5,
+  "rows": [ ... ],
+  "durationMs": 412
+}
+```
+
+A draft that fails the gate comes back as `"status": "rejected"` with the reason; a query the database
+refuses comes back as `"status": "failed"`. Nothing unverified ever executes.
 
 The Pagila sample data (schema + a few years of rentals, plus `film_embedding` vectors) loads from `db/init` on the **first** boot only. To re-seed from scratch, run `docker compose down -v` and start again.
 
@@ -81,10 +102,12 @@ npm run test:cov    # coverage
 
 ## Roadmap
 
-- [ ] Schema introspection service + curated data dictionary
-- [ ] LLM adapter (OpenAI-compatible) with mocked mode for tests
-- [ ] Query validator: `SELECT`-only, approved tables, row limit, statement timeout
-- [ ] Read-only Postgres role for query execution
+- [x] Schema introspection service
+- [x] LLM adapter (OpenAI-compatible) with mocked mode for tests
+- [x] Query validator: `SELECT`-only, single statement, row limit, statement timeout
+- [x] Read-only Postgres role for query execution
+- [ ] Curated data dictionary
+- [ ] Approved-tables allowlist
 - [ ] `EXPLAIN`-based cost preview before execution
 - [ ] Authentication + per-API-key rate limits
 - [ ] Audit history + saved and shared queries
@@ -94,7 +117,7 @@ npm run test:cov    # coverage
 
 ## Stack
 
-NestJS 12 (ESM) · TypeScript · PostgreSQL 18 + pgvector · Vitest · oxlint · Docker Compose
+NestJS 12 (ESM) + @nestjs/ai · TypeScript · PostgreSQL 18 + pgvector · Vitest · oxlint · Docker Compose
 
 ## License
 
